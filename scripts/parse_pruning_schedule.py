@@ -18,10 +18,12 @@ _DATE = re.compile(r"^(\d{2,4})[./-](\d{1,2})[./-](\d{1,2})$")
 _MONTH_DAY = re.compile(r"^(\d{1,2})月(\d{1,2})日$")
 _INTEGER = re.compile(r"\d[\d,]*")
 _SPLIT = re.compile(r"[、,，；;\n]+")
-_STREET_REQUIRED = frozenset(
-    {"開始日期", "結束日期", "分隊", "地點", "工作項目", "工作內容", "數量", "施作單位", "依據"}
+_DATE_RANGE_REQUIRED = frozenset(
+    {"開始日期", "結束日期", "地點", "工作項目", "工作內容", "數量", "施作單位"}
 )
-_PARK_REQUIRED = frozenset({"類別", "行政區", "預定日期", "道路/工程名稱", "負責單位"})
+_STREET_REQUIRED = _DATE_RANGE_REQUIRED | {"分隊"}
+_PARK_RANGE_REQUIRED = _DATE_RANGE_REQUIRED | {"單位"}
+_PARK_LEGACY_REQUIRED = frozenset({"類別", "行政區", "預定日期", "道路/工程名稱", "負責單位"})
 _HEADER_ALIASES = {
     "作業期間(起)": "開始日期",
     "作業期間(迄)": "結束日期",
@@ -154,7 +156,9 @@ def _requester_type(basis: str | None) -> str | None:
     return "other"
 
 
-def _table_rows(html: bytes, required: frozenset[str]) -> list[dict[str, str]]:
+def _table_rows(
+    html: bytes, schemas: tuple[frozenset[str], ...]
+) -> tuple[frozenset[str], list[dict[str, str]]]:
     soup = BeautifulSoup(_decode(html), "html.parser")
     for table in soup.find_all("table"):
         rows = table.find_all("tr")
@@ -166,7 +170,8 @@ def _table_rows(html: bytes, required: frozenset[str]) -> list[dict[str, str]]:
                 _clean(cell.get_text(" ", strip=True)) for cell in rows[0].find_all(["th", "td"])
             )
         ]
-        if not required.issubset(headers):
+        schema = next((required for required in schemas if required.issubset(headers)), None)
+        if schema is None:
             continue
         parsed: list[dict[str, str]] = []
         rowspans: dict[int, tuple[str, int]] = {}
@@ -199,7 +204,7 @@ def _table_rows(html: bytes, required: frozenset[str]) -> list[dict[str, str]]:
                 continue
             parsed.append(dict(zip(headers, cells, strict=True)))
         if parsed:
-            return parsed
+            return schema, parsed
     raise _failure()
 
 
@@ -239,21 +244,27 @@ def parse_schedule(
         raise _failure()
     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
         raise _failure()
-    required = _STREET_REQUIRED if category == "street" else _PARK_REQUIRED
-    rows = _table_rows(html, required)
-    year_hint = _page_year(html)
+    schemas = (
+        (_STREET_REQUIRED,)
+        if category == "street"
+        else (_PARK_LEGACY_REQUIRED, _PARK_RANGE_REQUIRED)
+    )
+    schema, rows = _table_rows(html, schemas)
+    year_hint = _page_year(html) if schema == _PARK_LEGACY_REQUIRED else None
     schedules: list[dict[str, object]] = []
     seen_ids: set[str] = set()
     for row in rows:
-        if category == "street":
-            basis = row["依據"] or None
+        if schema != _PARK_LEGACY_REQUIRED:
+            basis = (row.get("依據") or None) if category == "street" else None
             item: dict[str, object] = {
                 "category": category,
                 "start_date": _iso_date(row["開始日期"]),
                 "end_date": _iso_date(row["結束日期"]),
                 "districts": [],
-                "locations": _parts(row["地點"]),
-                "team": row["分隊"] or None,
+                "locations": (
+                    _parts(row["地點"]) if category == "street" else _park_locations(row["地點"])
+                ),
+                "team": row["分隊" if category == "street" else "單位"] or None,
                 "work_type": row["工作項目"] or None,
                 "work_detail": row["工作內容"] or None,
                 "planned_count": _count(row["數量"]),
