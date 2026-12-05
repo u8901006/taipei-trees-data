@@ -124,6 +124,73 @@ def test_parse_park_schedule_uses_district_park_and_responsible_unit() -> None:
     assert schedules[1]["work_unit"] == "青年公園管理所"
 
 
+def range_table(team_header: str, team: str, location: str) -> bytes:
+    # Column order and labels from the official November 30 update.
+    headers = [
+        "作業期間(起)",
+        "作業期間(迄)",
+        team_header,
+        "地點",
+        "施工項目",
+        "施工內容",
+        "數量",
+        "施作單位",
+    ]
+    values = [
+        "2026/11/30",
+        "2026/12/11",
+        team,
+        location,
+        "計畫性修剪",
+        "全樹型修剪",
+        "8",
+        "示例廠商",
+    ]
+    header = "".join(f"<th>{value}</th>" for value in headers)
+    row = "".join(f"<td>{value}</td>" for value in values)
+    return f"<table><tr>{header}</tr><tr>{row}</tr></table>".encode()
+
+
+def test_parse_current_street_range_without_basis() -> None:
+    schedules = parse_schedule(
+        range_table("分隊", "園藝工程隊(東區分隊)", "新東街"),
+        "street",
+        "https://pkl.gov.taipei/street",
+        RETRIEVED_AT,
+    )
+
+    assert len(schedules) == 1
+    schedule = schedules[0]
+    assert schedule["start_date"] == "2026-11-30"
+    assert schedule["end_date"] == "2026-12-11"
+    assert schedule["locations"] == ["新東街"]
+    assert schedule["basis"] is None
+    assert schedule["requester_type"] is None
+    assert schedule["requester_name"] is None
+
+
+def test_parse_current_park_range_without_inventing_district() -> None:
+    schedules = parse_schedule(
+        range_table("單位", "花卉中心內湖分隊", "文德3號、明美公園"),
+        "park",
+        "https://pkl.gov.taipei/park",
+        RETRIEVED_AT,
+    )
+
+    assert len(schedules) == 1
+    schedule = schedules[0]
+    assert schedule["category"] == "park"
+    assert schedule["start_date"] == "2026-11-30"
+    assert schedule["end_date"] == "2026-12-11"
+    assert schedule["districts"] == []
+    assert schedule["locations"] == ["文德3號", "明美公園"]
+    assert schedule["team"] == "花卉中心內湖分隊"
+    assert schedule["work_type"] == "計畫性修剪"
+    assert schedule["work_detail"] == "全樹型修剪"
+    assert schedule["planned_count"] == 8
+    assert schedule["work_unit"] == "示例廠商"
+
+
 def test_build_document_is_stably_sorted_and_versioned() -> None:
     street = parse_schedule(
         fixture("pruning_street.html"), "street", "https://pkl.gov.taipei/street", RETRIEVED_AT
@@ -152,15 +219,24 @@ def test_missing_required_headers_fail_closed() -> None:
         )
 
 
+@pytest.mark.parametrize("current_layout", [False, True])
 def test_fetch_bundle_archives_evidence_and_atomically_writes_document(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, current_layout: bool
 ) -> None:
     street_url = "https://pkl.gov.taipei/News_Content.aspx?n=LIST&s=STREET"
     park_url = "https://pkl.gov.taipei/News_Content.aspx?n=LIST&s=PARK"
     content = {
         BASE_URL: fixture("pruning_index.html"),
-        street_url: fixture("pruning_street.html"),
-        park_url: fixture("pruning_park.html"),
+        street_url: (
+            range_table("分隊", "園藝工程隊", "新東街")
+            if current_layout
+            else fixture("pruning_street.html")
+        ),
+        park_url: (
+            range_table("單位", "公園管理所", "明美公園")
+            if current_layout
+            else fixture("pruning_park.html")
+        ),
     }
 
     def fake_download(url: str, _client: object, _sleeper: object) -> tuple[str, str, bytes]:
@@ -178,14 +254,15 @@ def test_fetch_bundle_archives_evidence_and_atomically_writes_document(
         sleeper=lambda _delay: None,
     )
 
-    assert result.schedule_count == 4
+    expected_count = 2 if current_layout else 4
+    assert result.schedule_count == expected_count
     assert result.new_files == 3
     assert len(result.paths) == 3
     assert all(path.exists() for path in result.paths)
     document = __import__("json").loads(processed.read_text(encoding="utf-8"))
     assert document["schema_version"] == 1
     assert document["source_status"] == {"street": "available", "park": "available"}
-    assert len(document["schedules"]) == 4
+    assert len(document["schedules"]) == expected_count
 
 
 def test_fetch_bundle_does_not_replace_last_valid_document_on_parse_failure(
