@@ -12,6 +12,8 @@ import pytest
 from scripts.io_utils import ImmutableSnapshotError
 
 from scripts.crawl_review_records import (
+    AttachmentDownloadError,
+    FailedAttachment,
     _eligible_title,
     _existing_by_hash,
     _pagination_urls,
@@ -278,7 +280,7 @@ def test_cli_writes_exact_new_files_and_skips_unavailable_optional_source(
     github_output = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(github_output))
     assert main(["--out", str(tmp_path / "raw"), "--kind", "review", "--config", str(config)]) == 0
-    assert github_output.read_text(encoding="utf-8") == "new_files=0\n"
+    assert github_output.read_text(encoding="utf-8") == "new_files=0\nfailed_attachments=0\n"
     assert "unavailable" in capsys.readouterr().out
 
 
@@ -459,3 +461,66 @@ def test_pagination_accepts_only_positive_page_query_and_crawl_deduplicates_entr
         ),
     )
     assert len(result) == 1
+
+
+def test_failed_attachment_stops_crawl_when_caller_collects_no_failures(tmp_path: Path) -> None:
+    client = FakeClient(routes() | {PDF_ONE: httpx.Response(404)})
+    with pytest.raises(AttachmentDownloadError, match="HTTP 404"):
+        crawl_records(ROOT, tmp_path, "review", client, max_pages=1)
+
+
+def test_failed_attachment_is_skipped_and_recorded_when_collecting(tmp_path: Path) -> None:
+    client = FakeClient(
+        routes()
+        | {
+            PDF_ONE: httpx.Response(404),
+            PDF_TWO: [httpx.Response(503), httpx.Response(503), httpx.Response(503)],
+        }
+    )
+    failures: list[FailedAttachment] = []
+    records = crawl_records(ROOT, tmp_path, "review", client, failures=failures)
+    # The skipped attachments keep their numbers, so later runs can fill them in.
+    assert [record.path.name for record in records] == [
+        "臺北市樹木保護委員會第 5 次幹事會會議紀錄.pdf"
+    ]
+    assert not (tmp_path / "2026-07").exists()
+    assert [(failure.attachment_url, failure.reason) for failure in failures] == [
+        (PDF_ONE, "official server returned HTTP 404"),
+        (
+            PDF_TWO,
+            "official download failed after retries: "
+            "official server returned temporary failure HTTP 503",
+        ),
+    ]
+
+
+def test_cli_writes_failure_report_and_count_then_clears_it_when_clean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import scripts.crawl_review_records as crawler
+
+    failing = routes() | {PDF_ONE: httpx.Response(404)}
+    monkeypatch.setattr(crawler.httpx, "Client", lambda **kwargs: _ContextClient(failing))
+    github_output = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(github_output))
+    report = tmp_path / "reports" / "failed.json"
+    argv = ["--out", str(tmp_path / "raw"), "--kind", "review", "--url", ROOT,
+            "--failure-report", str(report)]
+    assert main(argv) == 0
+    saved = json.loads(report.read_text(encoding="utf-8"))
+    assert saved["kind"] == "review"
+    assert [item["attachment_url"] for item in saved["failed_attachments"]] == [PDF_ONE]
+    assert "failed_attachments=1\n" in github_output.read_text(encoding="utf-8")
+    assert "::warning::skipped attachment" in capsys.readouterr().out
+
+    monkeypatch.setattr(crawler.httpx, "Client", lambda **kwargs: _ContextClient(routes()))
+    assert main(argv) == 0
+    assert not report.exists()
+
+
+class _ContextClient(FakeClient):
+    def __enter__(self) -> "_ContextClient":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None

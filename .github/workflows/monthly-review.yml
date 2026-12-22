@@ -32,7 +32,7 @@ jobs:
         id: crawl
         env:
           TAIPEI_REVIEW_RECORDS_URL: ${{ vars.TAIPEI_REVIEW_RECORDS_URL }}
-        run: python scripts/crawl_review_records.py --out raw/review_meetings/ --kind review
+        run: python scripts/crawl_review_records.py --out raw/review_meetings/ --kind review --failure-report reports/review-record-failed-attachments.json
       - name: Check optional Anthropic secret availability
         id: anthropic-secret
         if: ${{ github.event_name != 'pull_request' && github.repository_owner == github.event.repository.owner.login && steps.crawl.outputs.new_files != '0' }}
