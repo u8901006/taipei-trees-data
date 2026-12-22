@@ -2171,6 +2171,14 @@
 {"confidence":"inferred","current_snapshot_date":"2026-10-20","event_type":"removal","previous_snapshot_date":"2026-10-19","source":"street_trees","tree_id":"DT0174260372"}
 {"confidence":"inferred","current_snapshot_date":"2026-10-03","event_type":"removal","previous_snapshot_date":"2026-10-02","source":"street_trees","tree_id":"DT0174260374"}
 {"confidence":"inferred","current_snapshot_date":"2026-10-03","event_type":"removal","previous_snapshot_date":"2026-10-02","source":"street_trees","tree_id":"DT0184010001"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194210006"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194210007"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194222004"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194222007"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194232001"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194232002"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194232003"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"DT0194290095"}
 {"confidence":"inferred","current_snapshot_date":"2026-09-11","event_type":"removal","previous_snapshot_date":"2026-09-10","source":"street_trees","tree_id":"DT0194460005"}
 {"confidence":"inferred","current_snapshot_date":"2026-09-11","event_type":"removal","previous_snapshot_date":"2026-09-10","source":"street_trees","tree_id":"DT0194461038"}
 {"confidence":"inferred","current_snapshot_date":"2026-09-11","event_type":"removal","previous_snapshot_date":"2026-09-10","source":"street_trees","tree_id":"DT0194461040"}
@@ -3210,6 +3218,7 @@
 {"confidence":"inferred","current_snapshot_date":"2026-11-21","event_type":"removal","previous_snapshot_date":"2026-11-20","source":"street_trees","tree_id":"WS0620221073-001"}
 {"confidence":"inferred","current_snapshot_date":"2026-10-20","event_type":"removal","previous_snapshot_date":"2026-10-19","source":"street_trees","tree_id":"WS0620222003"}
 {"confidence":"inferred","current_snapshot_date":"2026-12-10","event_type":"removal","previous_snapshot_date":"2026-12-09","source":"street_trees","tree_id":"WS0620222005"}
+{"confidence":"inferred","current_snapshot_date":"2026-12-23","event_type":"removal","previous_snapshot_date":"2026-12-22","source":"street_trees","tree_id":"WS0620222015"}
 {"confidence":"inferred","current_snapshot_date":"2026-12-10","event_type":"removal","previous_snapshot_date":"2026-12-09","source":"street_trees","tree_id":"WS0620222032"}
 {"confidence":"inferred","current_snapshot_date":"2026-11-21","event_type":"removal","previous_snapshot_date":"2026-11-20","source":"street_trees","tree_id":"WS0620222049"}
 {"confidence":"inferred","current_snapshot_date":"2026-11-21","event_type":"removal","previous_snapshot_date":"2026-11-20","source":"street_trees","tree_id":"WS0620222052"}
