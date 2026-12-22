@@ -239,9 +239,7 @@ def _response_or_retry(client: httpx.Client, url: str, *, stream: bool) -> bytes
 
 def _read_pdf_response(response: httpx.Response) -> bytes:
     if response.is_error:
-        raise AttachmentDownloadError(
-            f"official server returned HTTP {response.status_code}"
-        )
+        raise AttachmentDownloadError(f"official server returned HTTP {response.status_code}")
     content_length = response.headers.get("content-length")
     if content_length is not None:
         try:

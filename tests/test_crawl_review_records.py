@@ -504,8 +504,16 @@ def test_cli_writes_failure_report_and_count_then_clears_it_when_clean(
     github_output = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(github_output))
     report = tmp_path / "reports" / "failed.json"
-    argv = ["--out", str(tmp_path / "raw"), "--kind", "review", "--url", ROOT,
-            "--failure-report", str(report)]
+    argv = [
+        "--out",
+        str(tmp_path / "raw"),
+        "--kind",
+        "review",
+        "--url",
+        ROOT,
+        "--failure-report",
+        str(report),
+    ]
     assert main(argv) == 0
     saved = json.loads(report.read_text(encoding="utf-8"))
     assert saved["kind"] == "review"
