@@ -91,6 +91,25 @@ class DownloadedRecord:
     status: Literal["created", "unchanged", "duplicate"]
 
 
+@dataclass(frozen=True)
+class FailedAttachment:
+    """An official attachment that could not be downloaded in this run."""
+
+    title: str
+    published_date: date
+    detail_url: str
+    attachment_url: str
+    reason: str
+
+
+class AttachmentDownloadError(RuntimeError):
+    """The official server refused or kept failing one attachment download.
+
+    Only this error is skipped per attachment; URL-safety, redirect and PDF
+    validation failures still stop the whole run.
+    """
+
+
 def parse_roc_date(value: str) -> date:
     """Convert a strictly formatted Republic-of-China date to Gregorian."""
     matched = _ROC_DATE.fullmatch(value.strip())
@@ -175,7 +194,9 @@ def _stream_pdf_with_retry(client: httpx.Client, url: str) -> tuple[str, bytes |
         try:
             with client.stream("GET", url, timeout=30.0, follow_redirects=False) as response:
                 if response.status_code in _RETRYABLE_STATUS_CODES:
-                    last_error = RuntimeError("official server returned a temporary failure")
+                    last_error = RuntimeError(
+                        f"official server returned temporary failure HTTP {response.status_code}"
+                    )
                 elif response.status_code in _REDIRECT_STATUS_CODES:
                     location = response.headers.get("location")
                     if not location:
@@ -185,7 +206,9 @@ def _stream_pdf_with_retry(client: httpx.Client, url: str) -> tuple[str, bytes |
                     return "pdf", _read_pdf_response(response)
         except httpx.TransportError as error:
             last_error = error
-    raise RuntimeError("official download failed after retries") from last_error
+    raise AttachmentDownloadError(
+        f"official download failed after retries: {last_error}"
+    ) from last_error
 
 
 def _response_or_retry(client: httpx.Client, url: str, *, stream: bool) -> bytes:
@@ -216,7 +239,7 @@ def _response_or_retry(client: httpx.Client, url: str, *, stream: bool) -> bytes
 
 def _read_pdf_response(response: httpx.Response) -> bytes:
     if response.is_error:
-        raise RuntimeError("official server returned an HTTP error")
+        raise AttachmentDownloadError(f"official server returned HTTP {response.status_code}")
     content_length = response.headers.get("content-length")
     if content_length is not None:
         try:
@@ -467,8 +490,14 @@ def crawl_records(
     max_pages: int = 50,
     *,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    failures: list[FailedAttachment] | None = None,
 ) -> list[DownloadedRecord]:
-    """Crawl eligible official meeting records into immutable PDF snapshots."""
+    """Crawl eligible official meeting records into immutable PDF snapshots.
+
+    When ``failures`` is given, an attachment the official server refuses
+    (``AttachmentDownloadError``) is appended there and the crawl continues
+    with the other records. Without it, the first such error stops the crawl.
+    """
     if kind not in {"review", "committee"}:
         raise ValueError("kind must be review or committee")
     if max_pages < 1:
@@ -498,12 +527,28 @@ def crawl_records(
     for entry in entries:
         detail = _response_or_retry(client, entry.detail_url, stream=False)
         for attachment_url in _attachment_urls(detail, entry.detail_url):
-            payload = _response_or_retry(client, attachment_url, stream=True)
-            digest = hashlib.sha256(payload).hexdigest()
+            # Number attachments before downloading, so a skipped attachment
+            # cannot shift the file names of the ones after it.
             title = _safe_title(entry.title)
             key = (entry.published_date, title)
             attachment_counts[key] = attachment_counts.get(key, 0) + 1
             suffix = "" if attachment_counts[key] == 1 else f"__{attachment_counts[key]}"
+            try:
+                payload = _response_or_retry(client, attachment_url, stream=True)
+            except AttachmentDownloadError as error:
+                if failures is None:
+                    raise
+                failures.append(
+                    FailedAttachment(
+                        entry.title,
+                        entry.published_date,
+                        entry.detail_url,
+                        attachment_url,
+                        str(error),
+                    )
+                )
+                continue
+            digest = hashlib.sha256(payload).hexdigest()
             path = out_dir / entry.published_date.strftime("%Y-%m") / f"{title}{suffix}.pdf"
             duplicate_path = _existing_by_hash(out_dir, digest)
             if duplicate_path is not None and duplicate_path != path:
@@ -541,11 +586,37 @@ def crawl_records(
     return records
 
 
-def _write_github_output(records: list[DownloadedRecord]) -> None:
+def _write_github_output(
+    records: list[DownloadedRecord], failures: Sequence[FailedAttachment] = ()
+) -> None:
     output_path = os.environ.get("GITHUB_OUTPUT")
     if output_path:
         with Path(output_path).open("a", encoding="utf-8", newline="\n") as output:
             output.write(f"new_files={sum(record.status == 'created' for record in records)}\n")
+            output.write(f"failed_attachments={len(failures)}\n")
+
+
+def _write_failure_report(
+    report_path: Path, kind: str, failures: Sequence[FailedAttachment]
+) -> None:
+    """Record skipped attachments so they can be fetched again later."""
+    report = {
+        "kind": kind,
+        "failed_attachments": [
+            {
+                "title": failure.title,
+                "published_date": failure.published_date.isoformat(),
+                "detail_url": failure.detail_url,
+                "attachment_url": failure.attachment_url,
+                "reason": failure.reason,
+            }
+            for failure in failures
+        ],
+    }
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -558,6 +629,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         default=Path(__file__).resolve().parents[1] / "config" / "sources.json",
     )
+    parser.add_argument(
+        "--failure-report",
+        type=Path,
+        help="where to record attachments that could not be downloaded",
+    )
     arguments = parser.parse_args(argv)
     source_name = f"{arguments.kind}_records"
     source = load_sources(arguments.config, os.environ).get(source_name)
@@ -566,10 +642,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{source_name} unavailable; skipping")
         _write_github_output([])
         return 0
+    failures: list[FailedAttachment] = []
     with httpx.Client(timeout=30.0, follow_redirects=False) as client:
-        records = crawl_records(url, arguments.out, arguments.kind, client)
-    _write_github_output(records)
-    print(f"{source_name}: {len(records)} records")
+        records = crawl_records(url, arguments.out, arguments.kind, client, failures=failures)
+    _write_github_output(records, failures)
+    print(f"{source_name}: {len(records)} records, {len(failures)} attachments skipped")
+    for failure in failures:
+        print(
+            f"::warning::skipped attachment of {failure.title} "
+            f"({failure.published_date.isoformat()}): {failure.reason}"
+        )
+    if arguments.failure_report is not None:
+        if failures:
+            _write_failure_report(arguments.failure_report, arguments.kind, failures)
+        elif arguments.failure_report.exists():
+            arguments.failure_report.unlink()
     return 0
 
 
