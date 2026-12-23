@@ -1,0 +1,9 @@
+{
+  "dataset_id": "7a49d00c-a5ff-4a6b-be9e-aaa6dc1ff7e8",
+  "original_url": "https://tppkl.blob.core.windows.net/blobfs/TaipeiTree.csv",
+  "resource_id": null,
+  "retrieved_at": "2026-12-23T23:39:57.631049+00:00",
+  "sha256": "9f9735a24a962df7b7a1cb71facf386425d075265e73e9a561b216f6a7ce321c",
+  "source_name": "street_trees",
+  "uncompressed_byte_length": 10852709
+}
