@@ -43,37 +43,63 @@ def test_official_index_without_street_schedule_reports_partial_sources() -> Non
     )
 
 
+def test_official_index_without_park_schedule_reports_partial_sources() -> None:
+    urls = discover_schedule_urls(fixture("pruning_index_missing_park.html"), BASE_URL)
+
+    assert urls["park"] is None
+    assert urls["street"] == (
+        "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF"
+        "&s=90AAB30E74583989&sms=6C795C257A5AC781"
+    )
+
+
 @pytest.mark.parametrize("category", ["street", "park"])
-def test_discovery_requires_park_and_rejects_ambiguous_category(category: str) -> None:
+def test_discovery_rejects_ambiguous_category(category: str) -> None:
     labels = {"street": "行道樹預定修剪行程", "park": "公園樹木預定修剪行程"}
     other = "park" if category == "street" else "street"
 
     def anchor(kind: str) -> str:
         return f'<a href="/{kind}">{labels[kind]}</a>'
 
-    for count, code in [(0, "missing"), (2, "ambiguous")]:
-        html = (anchor(other) + anchor(category) * count).encode()
-        if category == "street" and count == 0:
-            html = (anchor(other) + '<a href="/watering">公園處預定澆灌一覽表</a>').encode()
-            urls = discover_schedule_urls(html, BASE_URL)
-            assert urls == {
-                "street": None,
-                "park": "https://pkl.gov.taipei/park",
-            }
-            continue
-        with pytest.raises(ScheduleParseError) as caught:
-            discover_schedule_urls(html, BASE_URL)
-        expected_category = "park" if category == "park" and count == 0 else category
-        assert caught.value.code == f"index_{code}_{expected_category}"
-
-
-def test_missing_street_without_current_index_shape_fails_closed() -> None:
-    html = '<a href="/park">公園樹木預定修剪行程</a>'.encode()
-
     with pytest.raises(ScheduleParseError) as caught:
-        discover_schedule_urls(html, BASE_URL)
+        discover_schedule_urls((anchor(other) + anchor(category) * 2).encode(), BASE_URL)
 
-    assert caught.value.code == "index_unconfirmed_missing_street"
+    assert caught.value.code == f"index_ambiguous_{category}"
+
+
+@pytest.mark.parametrize("missing", ["street", "park"])
+@pytest.mark.parametrize("watering_count", [0, 2])
+def test_missing_category_without_unique_watering_marker_fails_closed(
+    missing: str, watering_count: int
+) -> None:
+    remaining = (
+        '<a href="/park">公園樹木預定修剪行程</a>'
+        if missing == "street"
+        else '<a href="/street">行道樹預定修剪行程</a>'
+    )
+    watering = '<a href="/watering">公園處預定澆灌一覽表</a>'
+    with pytest.raises(ScheduleParseError) as caught:
+        discover_schedule_urls((remaining + watering * watering_count).encode(), BASE_URL)
+
+    expected = (
+        "index_ambiguous_watering" if watering_count else f"index_unconfirmed_missing_{missing}"
+    )
+    assert caught.value.code == expected
+
+
+def test_watering_without_any_pruning_schedule_fails_closed() -> None:
+    with pytest.raises(ScheduleParseError) as caught:
+        discover_schedule_urls('<a href="/watering">公園處預定澆灌一覽表</a>'.encode(), BASE_URL)
+    assert caught.value.code == "index_missing_schedules"
+
+
+def test_partial_index_rejects_nonofficial_watering_link() -> None:
+    html = (
+        '<a href="/street">行道樹預定修剪行程</a>'
+        '<a href="https://example.com/watering">公園處預定澆灌一覽表</a>'
+    )
+    with pytest.raises(ScheduleParseError):
+        discover_schedule_urls(html.encode(), BASE_URL)
 
 
 def test_parse_street_schedule_preserves_official_evidence_without_inferring_name() -> None:
@@ -167,6 +193,36 @@ def test_parse_current_street_range_without_basis() -> None:
     assert schedule["basis"] is None
     assert schedule["requester_type"] is None
     assert schedule["requester_name"] is None
+
+
+def test_parse_december_short_street_table_preserves_all_four_rows() -> None:
+    schedules = parse_schedule(
+        fixture("pruning_street_short.html"),
+        "street",
+        "https://pkl.gov.taipei/street",
+        RETRIEVED_AT,
+    )
+
+    assert len(schedules) == 4
+    assert [item["planned_count"] for item in schedules] == [108, 36, 139, 166]
+    assert schedules[0]["end_date"] == "2027-01-01"
+    assert schedules[1]["locations"] == ["基隆路三段"]
+    assert schedules[2]["locations"] == ["士東路"]
+    assert schedules[3]["locations"] == ["249號綠地", "250號綠地"]
+    assert all(item["work_type"] is None and item["basis"] is None for item in schedules)
+    assert all(
+        item["districts"] == [] and item["work_detail"] == "全樹型修剪" for item in schedules
+    )
+    assert all(item["requester_name"] is None for item in schedules)
+    assert all(item["work_unit"] for item in schedules)
+
+
+def test_short_street_schema_does_not_relax_park_schema() -> None:
+    short_park = (
+        fixture("pruning_street_short.html").decode().replace("<th>分隊</th>", "<th>單位</th>")
+    )
+    with pytest.raises(ScheduleParseError):
+        parse_schedule(short_park.encode(), "park", "https://pkl.gov.taipei/park", RETRIEVED_AT)
 
 
 def test_parse_current_park_range_without_inventing_district() -> None:
@@ -290,3 +346,8 @@ def test_fetch_bundle_does_not_replace_last_valid_document_on_parse_failure(
         )
 
     assert processed.read_text(encoding="utf-8") == '{"last":"valid"}\n'
+
+
+def test_document_rejects_both_categories_not_listed() -> None:
+    with pytest.raises(ScheduleParseError):
+        build_schedule_document([], RETRIEVED_AT, {"street": "not_listed", "park": "not_listed"})

@@ -298,20 +298,23 @@ def test_build_site_data_combines_park_maps_and_schedule_candidates(tmp_path: Pa
     assert park_record["park_name"] == "大安森林公園"
 
 
-def test_build_site_data_exposes_missing_street_source_status(tmp_path: Path) -> None:
+@pytest.mark.parametrize("missing,available", [("street", "park"), ("park", "street")])
+def test_build_site_data_exposes_missing_category_source_status(
+    tmp_path: Path, missing: str, available: str
+) -> None:
     schedule_path = tmp_path / "pruning_schedule.json"
     schedule_path.write_text(
         json.dumps(
             {
                 "schema_version": 1,
                 "retrieved_at": "2026-08-01T00:00:00+00:00",
-                "source_status": {"street": "not_listed", "park": "available"},
+                "source_status": {missing: "not_listed", available: "available"},
                 "schedules": [
                     {
-                        "schedule_id": "park-schedule-1",
-                        "category": "park",
+                        "schedule_id": f"{available}-schedule-1",
+                        "category": available,
                         "districts": ["大安區"],
-                        "locations": ["大安森林公園"],
+                        "locations": ["大安森林公園" if available == "park" else "士東路"],
                         "start_date": "2026-08-02",
                     }
                 ],
@@ -328,7 +331,7 @@ def test_build_site_data_exposes_missing_street_source_status(tmp_path: Path) ->
         schedule_path=schedule_path,
     )
 
-    expected = {"street": "not_listed", "park": "available"}
+    expected = {missing: "not_listed", available: "available"}
     assert manifest["schedule_source_status"] == expected
     assert (
         json.loads((output / "schedules.json").read_text(encoding="utf-8"))["source_status"]
@@ -420,3 +423,34 @@ def test_invalid_schedule_does_not_replace_existing_output(tmp_path: Path) -> No
         build_site_data(parquet, output, schedule_path=invalid_schedule)
 
     assert marker.read_text(encoding="utf-8") == '{"last":"valid"}\n'
+
+
+@pytest.mark.parametrize(
+    "source_status",
+    [
+        {"street": "not_listed", "park": "not_listed"},
+        {"street": "unknown", "park": "not_listed"},
+        {"street": "not_listed", "park": "unknown"},
+    ],
+)
+def test_build_rejects_unlisted_source_without_available_category(
+    tmp_path: Path, source_status: dict[str, str]
+) -> None:
+    schedule_path = tmp_path / "schedule.json"
+    schedule_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "retrieved_at": "2026-12-29T00:00:00+00:00",
+                "source_status": source_status,
+                "schedules": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="schedule source status"):
+        build_site_data(
+            write_parquet(tmp_path / "trees.parquet"),
+            tmp_path / "site-data",
+            schedule_path=schedule_path,
+        )
