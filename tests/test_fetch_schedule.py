@@ -628,6 +628,58 @@ def test_missing_street_publishes_valid_park_schedule_without_stale_street_data(
     assert archived == ["pruning_index.html", "pruning_park.html"]
 
 
+def test_missing_park_publishes_valid_street_schedule_without_stale_park_data(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / "sources.json"
+    write_config(config, "https://pkl.gov.taipei/News.aspx?view=DO-NOT-PRINT")
+    content = (Path(__file__).parent / "fixtures/pruning_index_missing_park.html").read_bytes()
+    processed = tmp_path / "processed.json"
+    processed.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "source_status": {"street": "available", "park": "available"},
+                "schedules": [{"schedule_id": "old-park", "category": "park"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    github_output = tmp_path / "github-output"
+    client = FakeClient(
+        [
+            FakeResponse(content=content, content_type="text/html"),
+            FakeResponse(
+                content=(Path(__file__).parent / "fixtures/pruning_street.html").read_bytes(),
+                content_type="text/html",
+            ),
+        ]
+    )
+    status = main(
+        [
+            "--out",
+            str(tmp_path / "raw"),
+            "--config",
+            str(config),
+            "--processed-out",
+            str(processed),
+        ],
+        environ={"GITHUB_OUTPUT": str(github_output)},
+        client_factory=lambda: client,
+        clock=lambda: NOW,
+    )
+    assert status == 0
+    assert len(client.calls) == 2
+    document = json.loads(processed.read_text(encoding="utf-8"))
+    assert document["source_status"] == {"street": "available", "park": "not_listed"}
+    assert document["schedules"]
+    assert {item["category"] for item in document["schedules"]} == {"street"}
+    assert all(item["schedule_id"] != "old-park" for item in document["schedules"])
+    assert github_output.read_text(encoding="utf-8") == "status=partial\nnew_files=2\n"
+    archived = sorted(path.name for path in (tmp_path / "raw" / "2026-08-01").glob("*.html"))
+    assert archived == ["pruning_index.html", "pruning_street.html"]
+
+
 def test_missing_street_does_not_allow_malformed_park_schedule(tmp_path: Path) -> None:
     config = tmp_path / "sources.json"
     write_config(config, "https://pkl.gov.taipei/News.aspx?view=DO-NOT-PRINT")

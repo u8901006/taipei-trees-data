@@ -61,6 +61,13 @@ def test_discovery_requires_park_and_rejects_ambiguous_category(category: str) -
                 "park": "https://pkl.gov.taipei/park",
             }
             continue
+        if category == "park" and count == 0:
+            urls = discover_schedule_urls(html, BASE_URL)
+            assert urls == {
+                "street": "https://pkl.gov.taipei/street",
+                "park": None,
+            }
+            continue
         with pytest.raises(ScheduleParseError) as caught:
             discover_schedule_urls(html, BASE_URL)
         expected_category = "park" if category == "park" and count == 0 else category
@@ -290,3 +297,27 @@ def test_fetch_bundle_does_not_replace_last_valid_document_on_parse_failure(
         )
 
     assert processed.read_text(encoding="utf-8") == '{"last":"valid"}\n'
+
+
+def test_index_without_street_or_park_schedule_fails_closed() -> None:
+    html = '<a href="/watering">公園處預定澆灌一覽表</a>'.encode()
+
+    with pytest.raises(ScheduleParseError) as caught:
+        discover_schedule_urls(html, BASE_URL)
+
+    assert caught.value.code == "index_missing_park"
+
+
+def test_schedule_document_allows_missing_park_listing() -> None:
+    document = build_schedule_document(
+        [{"schedule_id": "s1", "category": "street", "start_date": "2026-12-28"}],
+        RETRIEVED_AT,
+        {"street": "available", "park": "not_listed"},
+    )
+
+    assert document["source_status"] == {"street": "available", "park": "not_listed"}
+
+
+def test_schedule_document_rejects_both_sources_not_listed() -> None:
+    with pytest.raises(ScheduleParseError):
+        build_schedule_document([], RETRIEVED_AT, {"street": "not_listed", "park": "not_listed"})

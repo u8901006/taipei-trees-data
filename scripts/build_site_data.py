@@ -168,8 +168,11 @@ def _read_schedule_document(path: Path | None) -> dict[str, object]:
             (source_status[category] == "available") != (category in categories)
             for category in ("street", "park")
         )
-        or source_status["street"] == "not_listed"
-        and (source_status["park"] != "available" or "park" not in categories)
+        or any(
+            source_status[category] == "not_listed"
+            and (source_status[other] != "available" or other not in categories)
+            for category, other in (("street", "park"), ("park", "street"))
+        )
     ):
         raise ValueError("schedule source status is invalid")
     document["source_status"] = source_status

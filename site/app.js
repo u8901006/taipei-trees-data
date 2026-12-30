@@ -459,10 +459,13 @@ function renderSchedules() {
   });
   elements.scheduleList.replaceChildren(...visible.map((schedule) => createScheduleCard(schedule)));
   const streetScheduleNotListed = manifest.schedule_source_status?.street === "not_listed";
-  elements.scheduleSourceStatus.hidden = !streetScheduleNotListed;
+  const parkScheduleNotListed = manifest.schedule_source_status?.park === "not_listed";
+  elements.scheduleSourceStatus.hidden = !streetScheduleNotListed && !parkScheduleNotListed;
   elements.scheduleSourceStatus.textContent = streetScheduleNotListed
     ? "本次擷取時，官方索引未列出行道樹修剪行程；下方僅顯示已取得的公園行程。"
-    : "";
+    : parkScheduleNotListed
+      ? "本次擷取時，官方索引未列出公園樹木修剪行程；下方僅顯示已取得的行道樹行程。"
+      : "";
   elements.scheduleState.hidden = visible.length > 0;
   elements.scheduleState.textContent = schedules.length
     ? "找不到符合條件的修剪行程。"

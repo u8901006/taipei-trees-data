@@ -76,7 +76,7 @@ def _official_url(url: str) -> bool:
 
 
 def discover_schedule_urls(html: bytes, base_url: str) -> dict[str, str | None]:
-    """Discover current street and park pages, allowing an absent street listing."""
+    """Discover current street and park pages, allowing one of the two to be absent."""
     if not _official_url(base_url):
         raise _failure()
     soup = BeautifulSoup(_decode(html), "html.parser")
@@ -108,7 +108,7 @@ def discover_schedule_urls(html: bytes, base_url: str) -> dict[str, str | None]:
         if len(urls) != 1:
             if len(urls) > 1:
                 raise ScheduleParseError(code=f"index_ambiguous_{category}")
-            if category == "park":
+            if category == "park" and len(matches["street"]) != 1:
                 raise ScheduleParseError(code="index_missing_park")
     if matches["street"] == [] and watering_links != 1:
         code = (
@@ -335,10 +335,7 @@ def build_schedule_document(
     if any(
         (normalized_source_status[category] == "available") != (category in categories)
         for category in ("street", "park")
-    ) or (
-        normalized_source_status["street"] == "not_listed"
-        and normalized_source_status["park"] != "available"
-    ):
+    ) or "available" not in normalized_source_status.values():
         raise _failure()
     return {
         "schema_version": 1,
