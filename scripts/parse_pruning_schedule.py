@@ -332,10 +332,13 @@ def build_schedule_document(
         key=lambda item: (str(item.get("start_date", "")), str(item.get("schedule_id", ""))),
     )
     categories = {item.get("category") for item in ordered}
-    if any(
-        (normalized_source_status[category] == "available") != (category in categories)
-        for category in ("street", "park")
-    ) or "available" not in normalized_source_status.values():
+    if (
+        any(
+            (normalized_source_status[category] == "available") != (category in categories)
+            for category in ("street", "park")
+        )
+        or "available" not in normalized_source_status.values()
+    ):
         raise _failure()
     return {
         "schema_version": 1,
