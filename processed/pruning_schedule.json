@@ -1,238 +1,6 @@
 {
-  "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
+  "retrieved_at": "2026-12-31T07:58:27.406953+00:00",
   "schedules": [
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-21",
-      "locations": [
-        "新東街"
-      ],
-      "planned_count": 8,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "13ac02dd4a2365b5e3d072f1",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(東區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "海棠園藝有限公司"
-    },
-    {
-      "basis": null,
-      "category": "park",
-      "districts": [],
-      "end_date": "2026-12-24",
-      "locations": [
-        "北投公園"
-      ],
-      "planned_count": 10,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "4672ff6c1a00697318e3a92c",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=090388931538654E",
-      "start_date": "2026-12-21",
-      "team": "陽明所",
-      "work_detail": "案件處理",
-      "work_type": "計畫性修剪",
-      "work_unit": "北投班"
-    },
-    {
-      "basis": null,
-      "category": "park",
-      "districts": [],
-      "end_date": "2026-12-24",
-      "locations": [
-        "東華公園"
-      ],
-      "planned_count": 20,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "4a229b01e8e1e617e4e9a06a",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=090388931538654E",
-      "start_date": "2026-12-21",
-      "team": "陽明所",
-      "work_detail": "擋土牆雜樹移除",
-      "work_type": "計畫性修剪",
-      "work_unit": "石牌班"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-25",
-      "locations": [
-        "北安路"
-      ],
-      "planned_count": 21,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "5aa66c06e7fe2ef8d0967576",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(北區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "東昕環境工程有限公司"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-25",
-      "locations": [
-        "北安路"
-      ],
-      "planned_count": 20,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "5ab1a7378b098ad196010f0a",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(北區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "東昕環境工程有限公司"
-    },
-    {
-      "basis": null,
-      "category": "park",
-      "districts": [],
-      "end_date": "2026-12-24",
-      "locations": [
-        "忠誠公園"
-      ],
-      "planned_count": 10,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "68f9def0f033c60fad8b8cfd",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=090388931538654E",
-      "start_date": "2026-12-21",
-      "team": "陽明所",
-      "work_detail": "斷枝移除",
-      "work_type": "計畫性修剪",
-      "work_unit": "士林班"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-21",
-      "locations": [
-        "永吉路"
-      ],
-      "planned_count": 20,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "6d25c123f8e4abb2a2c4823b",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(南區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "怡仁生態景觀有限公司"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-24",
-      "locations": [
-        "東園街"
-      ],
-      "planned_count": 15,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "c2c723e3670748d83991e389",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(西區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "澍園工程有限公司"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-24",
-      "locations": [
-        "水源路",
-        "寧波西街西路"
-      ],
-      "planned_count": 156,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "d43ad9f98724124cc063eae2",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(西區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "澍園工程有限公司"
-    },
-    {
-      "basis": null,
-      "category": "street",
-      "districts": [],
-      "end_date": "2026-12-25",
-      "locations": [
-        "130號綠地"
-      ],
-      "planned_count": 53,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "dd03de6e6f7e1ff594bc43c4",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
-      "start_date": "2026-12-21",
-      "team": "園藝工程隊(北區分隊)",
-      "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
-      "work_unit": "東昕環境工程有限公司"
-    },
-    {
-      "basis": null,
-      "category": "park",
-      "districts": [],
-      "end_date": "2026-12-25",
-      "locations": [
-        "精忠2號公園"
-      ],
-      "planned_count": 10,
-      "published_at": null,
-      "requester_name": null,
-      "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "ee13023e9b0b73c9718f6838",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=090388931538654E",
-      "start_date": "2026-12-21",
-      "team": "圓山所",
-      "work_detail": "移除枯枝等不良枝條、樹冠縮減",
-      "work_type": "計畫性修剪",
-      "work_unit": "怡仁生態景觀有限公司"
-    },
     {
       "basis": null,
       "category": "street",
@@ -250,40 +18,83 @@
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "9c88b9d6cba7e02193aa9713",
+      "retrieved_at": "2026-12-31T07:58:27.406953+00:00",
+      "schedule_id": "2caae5cac0bc0c774bcdd3bc",
       "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
       "start_date": "2026-12-22",
       "team": "園藝工程隊(東區分隊)",
       "work_detail": "全樹型修剪",
-      "work_type": "計畫性修剪",
+      "work_type": null,
       "work_unit": "海棠園藝有限公司"
     },
     {
       "basis": null,
-      "category": "park",
+      "category": "street",
       "districts": [],
-      "end_date": "2026-12-23",
+      "end_date": "2026-12-31",
       "locations": [
-        "中山北路五段378巷"
+        "基隆路三段"
       ],
-      "planned_count": 2,
+      "planned_count": 36,
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2026-12-27T07:17:57.257340+00:00",
-      "schedule_id": "341631b2f69d6f785bb0e4e9",
-      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=090388931538654E",
-      "start_date": "2026-12-23",
-      "team": "園藝所",
-      "work_detail": "民眾陳情案修剪枝條",
-      "work_type": "計畫性修剪",
+      "retrieved_at": "2026-12-31T07:58:27.406953+00:00",
+      "schedule_id": "38c371c670a0130419a4f05b",
+      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
+      "start_date": "2026-12-28",
+      "team": "園藝工程隊(南區分隊)",
+      "work_detail": "全樹型修剪",
+      "work_type": null,
+      "work_unit": "怡仁生態景觀有限公司"
+    },
+    {
+      "basis": null,
+      "category": "street",
+      "districts": [],
+      "end_date": "2026-12-31",
+      "locations": [
+        "249號綠地",
+        "250號綠地"
+      ],
+      "planned_count": 166,
+      "published_at": null,
+      "requester_name": null,
+      "requester_type": null,
+      "retrieved_at": "2026-12-31T07:58:27.406953+00:00",
+      "schedule_id": "72a241db88d9aae9f56bbb06",
+      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
+      "start_date": "2026-12-28",
+      "team": "園藝工程隊(西區分隊)",
+      "work_detail": "全樹型修剪",
+      "work_type": null,
+      "work_unit": "澍園工程有限公司"
+    },
+    {
+      "basis": null,
+      "category": "street",
+      "districts": [],
+      "end_date": "2026-12-31",
+      "locations": [
+        "士東路"
+      ],
+      "planned_count": 139,
+      "published_at": null,
+      "requester_name": null,
+      "requester_type": null,
+      "retrieved_at": "2026-12-31T07:58:27.406953+00:00",
+      "schedule_id": "ec6139a6f3f3819419941016",
+      "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
+      "start_date": "2026-12-28",
+      "team": "園藝工程隊(北區分隊)",
+      "work_detail": "全樹型修剪",
+      "work_type": null,
       "work_unit": "東昕環境工程有限公司"
     }
   ],
   "schema_version": 1,
   "source_status": {
-    "park": "available",
+    "park": "not_listed",
     "street": "available"
   }
 }
