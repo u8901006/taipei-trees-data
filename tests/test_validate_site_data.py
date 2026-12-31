@@ -83,19 +83,22 @@ def test_validate_site_data_accepts_consistent_nonempty_index(tmp_path: Path) ->
     validate_site_data(tmp_path, minimum_total=3, expected_districts=2)
 
 
-def test_validate_site_data_accepts_explicit_partial_schedule_sources(tmp_path: Path) -> None:
+@pytest.mark.parametrize("missing,available", [("street", "park"), ("park", "street")])
+def test_validate_site_data_accepts_explicit_partial_schedule_sources(
+    tmp_path: Path, missing: str, available: str
+) -> None:
     write_index(tmp_path, [1])
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     manifest["schedule_count"] = 1
-    manifest["schedule_source_status"] = {"street": "not_listed", "park": "available"}
+    manifest["schedule_source_status"] = {missing: "not_listed", available: "available"}
     (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (tmp_path / "schedules.json").write_text(
         json.dumps(
             {
                 "schema_version": 1,
                 "retrieved_at": "2026-08-01T00:00:00+00:00",
-                "source_status": {"street": "not_listed", "park": "available"},
-                "schedules": [{"schedule_id": "park-1", "category": "park"}],
+                "source_status": {missing: "not_listed", available: "available"},
+                "schedules": [{"schedule_id": f"{available}-1", "category": available}],
             }
         ),
         encoding="utf-8",
@@ -194,4 +197,28 @@ def test_validate_site_data_rejects_unsafe_species_photo_url(tmp_path: Path) -> 
     )
 
     with pytest.raises(ValueError, match="species image"):
+        validate_site_data(tmp_path, minimum_total=1, expected_districts=1)
+
+
+@pytest.mark.parametrize(
+    "source_status",
+    [
+        {"street": "not_listed", "park": "not_listed"},
+        {"street": "unknown", "park": "not_listed"},
+        {"street": "not_listed", "park": "unknown"},
+    ],
+)
+def test_validate_rejects_unlisted_source_without_available_category(
+    tmp_path: Path, source_status: dict[str, str]
+) -> None:
+    write_index(tmp_path, [1])
+    manifest_path = tmp_path / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["schedule_source_status"] = source_status
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    schedule_path = tmp_path / "schedules.json"
+    document = json.loads(schedule_path.read_text(encoding="utf-8"))
+    document["source_status"] = source_status
+    schedule_path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(ValueError, match="schedule source status"):
         validate_site_data(tmp_path, minimum_total=1, expected_districts=1)

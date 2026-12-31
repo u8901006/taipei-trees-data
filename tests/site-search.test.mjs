@@ -10,6 +10,8 @@ import {
   paginate,
   protectedValue,
   sanitizePhone,
+  scheduleEmptyMessage,
+  scheduleSourceNotice,
   validateSpeciesImage,
   validateOfficialUrl,
 } from "../site/search.mjs";
@@ -187,4 +189,17 @@ test("species image helper accepts only Wikimedia photo and source hosts", () =>
     })?.license,
     "CC BY",
   );
+});
+
+test("partial pruning source notice explicitly distinguishes not listed from zero work", () => {
+  const missingPark = { street: "available", park: "not_listed" };
+  const missingStreet = { street: "not_listed", park: "available" };
+  assert.match(scheduleSourceNotice(missingPark), /市府未公告公園樹木/);
+  assert.match(scheduleSourceNotice(missingPark), /行道樹行程/);
+  assert.match(scheduleSourceNotice(missingStreet), /市府未公告行道樹/);
+  assert.match(scheduleEmptyMessage(missingPark, "park", true), /並不代表沒有修剪作業/);
+  assert.match(scheduleEmptyMessage(missingStreet, "street", true), /並不代表沒有修剪作業/);
+  assert.equal(scheduleEmptyMessage(missingPark, "street", true), "找不到符合條件的修剪行程。");
+  assert.equal(scheduleSourceNotice({ street: "available", park: "available" }), "");
+  assert.equal(scheduleSourceNotice(undefined), "");
 });

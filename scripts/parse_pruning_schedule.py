@@ -21,7 +21,8 @@ _SPLIT = re.compile(r"[、,，；;\n]+")
 _DATE_RANGE_REQUIRED = frozenset(
     {"開始日期", "結束日期", "地點", "工作項目", "工作內容", "數量", "施作單位"}
 )
-_STREET_REQUIRED = _DATE_RANGE_REQUIRED | {"分隊"}
+# As of 2026-12-28 the street table no longer lists the work type.
+_STREET_REQUIRED = (_DATE_RANGE_REQUIRED - {"工作項目"}) | {"分隊"}
 _PARK_RANGE_REQUIRED = _DATE_RANGE_REQUIRED | {"單位"}
 _PARK_LEGACY_REQUIRED = frozenset({"類別", "行政區", "預定日期", "道路/工程名稱", "負責單位"})
 _HEADER_ALIASES = {
@@ -76,7 +77,7 @@ def _official_url(url: str) -> bool:
 
 
 def discover_schedule_urls(html: bytes, base_url: str) -> dict[str, str | None]:
-    """Discover current street and park pages, allowing an absent street listing."""
+    """Discover current pages; allow one unlisted category only with a watering marker."""
     if not _official_url(base_url):
         raise _failure()
     soup = BeautifulSoup(_decode(html), "html.parser")
@@ -105,14 +106,16 @@ def discover_schedule_urls(html: bytes, base_url: str) -> dict[str, str | None]:
             raise _failure()
         matches[category].append(target)
     for category, urls in matches.items():
-        if len(urls) != 1:
-            if len(urls) > 1:
-                raise ScheduleParseError(code=f"index_ambiguous_{category}")
-            if category == "park":
-                raise ScheduleParseError(code="index_missing_park")
-    if matches["street"] == [] and watering_links != 1:
+        if len(urls) > 1:
+            raise ScheduleParseError(code=f"index_ambiguous_{category}")
+    missing = [category for category, urls in matches.items() if not urls]
+    if len(missing) == 2:
+        raise ScheduleParseError(code="index_missing_schedules")
+    if missing and watering_links != 1:
         code = (
-            "index_ambiguous_watering" if watering_links > 1 else "index_unconfirmed_missing_street"
+            "index_ambiguous_watering"
+            if watering_links > 1
+            else f"index_unconfirmed_missing_{missing[0]}"
         )
         raise ScheduleParseError(code=code)
     return {category: urls[0] if urls else None for category, urls in matches.items()}
@@ -265,7 +268,7 @@ def parse_schedule(
                     _parts(row["地點"]) if category == "street" else _park_locations(row["地點"])
                 ),
                 "team": row["分隊" if category == "street" else "單位"] or None,
-                "work_type": row["工作項目"] or None,
+                "work_type": row.get("工作項目") or None,
                 "work_detail": row["工作內容"] or None,
                 "planned_count": _count(row["數量"]),
                 "work_unit": row["施作單位"] or None,
@@ -336,8 +339,8 @@ def build_schedule_document(
         (normalized_source_status[category] == "available") != (category in categories)
         for category in ("street", "park")
     ) or (
-        normalized_source_status["street"] == "not_listed"
-        and normalized_source_status["park"] != "available"
+        "not_listed" in normalized_source_status.values()
+        and "available" not in normalized_source_status.values()
     ):
         raise _failure()
     return {

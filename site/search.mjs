@@ -130,3 +130,24 @@ export function validateSpeciesImage(record) {
     return null;
   }
 }
+
+// An unlisted official source is not evidence of zero planned work.
+export function scheduleSourceNotice(sourceStatus) {
+  if (sourceStatus?.street === "not_listed") {
+    return "市府未公告行道樹修剪行程；下方僅顯示本次擷取的公園行程。";
+  }
+  if (sourceStatus?.park === "not_listed") {
+    return "市府未公告公園樹木修剪行程；下方僅顯示本次擷取的行道樹行程。";
+  }
+  return "";
+}
+
+export function scheduleEmptyMessage(sourceStatus, category, hasSchedules) {
+  if (category && sourceStatus?.[category] === "not_listed") {
+    const label = category === "park" ? "公園樹木" : "行道樹";
+    return `市府未公告${label}修剪行程，並不代表沒有修剪作業。`;
+  }
+  return hasSchedules
+    ? "找不到符合條件的修剪行程。"
+    : "官方目前未提供可顯示的修剪行程；請參考資料更新時間後再查詢。";
+}

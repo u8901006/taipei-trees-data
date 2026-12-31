@@ -575,20 +575,33 @@ def test_cli_available_writes_exact_github_output(tmp_path: Path) -> None:
     )
 
 
-def test_missing_street_publishes_valid_park_schedule_without_stale_street_data(
+@pytest.mark.parametrize(
+    "missing,available,detail_fixture,count",
+    [
+        ("street", "park", "pruning_park.html", 2),
+        ("park", "street", "pruning_street_short.html", 4),
+    ],
+)
+def test_missing_category_publishes_only_current_schedule(
     tmp_path: Path,
+    missing: str,
+    available: str,
+    detail_fixture: str,
+    count: int,
 ) -> None:
     config = tmp_path / "sources.json"
     url = "https://pkl.gov.taipei/News.aspx?view=DO-NOT-PRINT"
     write_config(config, url)
-    content = (Path(__file__).parent / "fixtures/pruning_index_missing_street.html").read_bytes()
+    content = (
+        Path(__file__).parent / "fixtures" / f"pruning_index_missing_{missing}.html"
+    ).read_bytes()
     processed = tmp_path / "processed.json"
     processed.write_text(
         json.dumps(
             {
                 "schema_version": 1,
                 "source_status": {"street": "available", "park": "available"},
-                "schedules": [{"schedule_id": "old-street", "category": "street"}],
+                "schedules": [{"schedule_id": "old-missing", "category": missing}],
             }
         ),
         encoding="utf-8",
@@ -598,7 +611,7 @@ def test_missing_street_publishes_valid_park_schedule_without_stale_street_data(
         [
             FakeResponse(content=content, content_type="text/html"),
             FakeResponse(
-                content=(Path(__file__).parent / "fixtures/pruning_park.html").read_bytes(),
+                content=(Path(__file__).parent / "fixtures" / detail_fixture).read_bytes(),
                 content_type="text/html",
             ),
         ]
@@ -619,19 +632,24 @@ def test_missing_street_publishes_valid_park_schedule_without_stale_street_data(
     assert status == 0
     assert len(client.calls) == 2
     document = json.loads(processed.read_text(encoding="utf-8"))
-    assert document["source_status"] == {"street": "not_listed", "park": "available"}
-    assert len(document["schedules"]) == 2
-    assert {item["category"] for item in document["schedules"]} == {"park"}
-    assert all(item["schedule_id"] != "old-street" for item in document["schedules"])
+    assert document["source_status"] == {missing: "not_listed", available: "available"}
+    assert len(document["schedules"]) == count
+    assert {item["category"] for item in document["schedules"]} == {available}
+    assert all(item["schedule_id"] != "old-missing" for item in document["schedules"])
     assert github_output.read_text(encoding="utf-8") == "status=partial\nnew_files=2\n"
     archived = sorted(path.name for path in (tmp_path / "raw" / "2026-08-01").glob("*.html"))
-    assert archived == ["pruning_index.html", "pruning_park.html"]
+    assert archived == ["pruning_index.html", f"pruning_{available}.html"]
 
 
-def test_missing_street_does_not_allow_malformed_park_schedule(tmp_path: Path) -> None:
+@pytest.mark.parametrize("missing,available", [("street", "park"), ("park", "street")])
+def test_missing_category_does_not_allow_malformed_remaining_schedule(
+    tmp_path: Path, missing: str, available: str
+) -> None:
     config = tmp_path / "sources.json"
     write_config(config, "https://pkl.gov.taipei/News.aspx?view=DO-NOT-PRINT")
-    content = (Path(__file__).parent / "fixtures/pruning_index_missing_street.html").read_bytes()
+    content = (
+        Path(__file__).parent / "fixtures" / f"pruning_index_missing_{missing}.html"
+    ).read_bytes()
     processed = tmp_path / "processed.json"
     processed.write_bytes(b'{"last":"valid"}\n')
     diagnostic = tmp_path / "diagnostic.json"
@@ -666,7 +684,7 @@ def test_missing_street_does_not_allow_malformed_park_schedule(tmp_path: Path) -
     assert processed.read_bytes() == b'{"last":"valid"}\n'
     assert not (tmp_path / "raw").exists()
     value = json.loads(diagnostic.read_text(encoding="utf-8"))
-    assert value["stage"] == "parse_park"
+    assert value["stage"] == f"parse_{available}"
     assert value["code"] == "parse_failed"
     assert "DO-NOT-PRINT" not in diagnostic.read_text(encoding="utf-8")
 

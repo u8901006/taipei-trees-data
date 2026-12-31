@@ -7,6 +7,8 @@ import {
   paginate,
   protectedValue,
   sanitizePhone,
+  scheduleEmptyMessage,
+  scheduleSourceNotice,
   validateOfficialUrl,
   validateSpeciesImage,
 } from "./search.mjs";
@@ -458,15 +460,13 @@ function renderSchedules() {
     return !query || searchable.includes(query);
   });
   elements.scheduleList.replaceChildren(...visible.map((schedule) => createScheduleCard(schedule)));
-  const streetScheduleNotListed = manifest.schedule_source_status?.street === "not_listed";
-  elements.scheduleSourceStatus.hidden = !streetScheduleNotListed;
-  elements.scheduleSourceStatus.textContent = streetScheduleNotListed
-    ? "本次擷取時，官方索引未列出行道樹修剪行程；下方僅顯示已取得的公園行程。"
-    : "";
+  const notice = scheduleSourceNotice(manifest.schedule_source_status);
+  elements.scheduleSourceStatus.hidden = !notice;
+  elements.scheduleSourceStatus.textContent = notice;
   elements.scheduleState.hidden = visible.length > 0;
-  elements.scheduleState.textContent = schedules.length
-    ? "找不到符合條件的修剪行程。"
-    : "官方目前未提供可顯示的修剪行程；請參考資料更新時間後再查詢。";
+  elements.scheduleState.textContent = scheduleEmptyMessage(
+    manifest.schedule_source_status, type, schedules.length > 0,
+  );
   const leaders = schedules.filter((schedule) => schedule.village_leader_name).length;
   document.querySelector("#leader-data-status").textContent = leaders
     ? `${number.format(leaders)} 筆已連結`
