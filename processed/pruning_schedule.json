@@ -1,5 +1,5 @@
 {
-  "retrieved_at": "2027-01-01T08:24:00.833866+00:00",
+  "retrieved_at": "2027-01-02T07:46:15.524716+00:00",
   "schedules": [
     {
       "basis": null,
@@ -18,7 +18,7 @@
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2027-01-01T08:24:00.833866+00:00",
+      "retrieved_at": "2027-01-02T07:46:15.524716+00:00",
       "schedule_id": "2caae5cac0bc0c774bcdd3bc",
       "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
       "start_date": "2026-12-22",
@@ -39,7 +39,7 @@
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2027-01-01T08:24:00.833866+00:00",
+      "retrieved_at": "2027-01-02T07:46:15.524716+00:00",
       "schedule_id": "38c371c670a0130419a4f05b",
       "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
       "start_date": "2026-12-28",
@@ -61,7 +61,7 @@
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2027-01-01T08:24:00.833866+00:00",
+      "retrieved_at": "2027-01-02T07:46:15.524716+00:00",
       "schedule_id": "72a241db88d9aae9f56bbb06",
       "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
       "start_date": "2026-12-28",
@@ -82,7 +82,7 @@
       "published_at": null,
       "requester_name": null,
       "requester_type": null,
-      "retrieved_at": "2027-01-01T08:24:00.833866+00:00",
+      "retrieved_at": "2027-01-02T07:46:15.524716+00:00",
       "schedule_id": "ec6139a6f3f3819419941016",
       "source_url": "https://pkl.gov.taipei/News_Content.aspx?n=EBBD7C86561BDECF&sms=6C795C257A5AC781&s=90AAB30E74583989",
       "start_date": "2026-12-28",
